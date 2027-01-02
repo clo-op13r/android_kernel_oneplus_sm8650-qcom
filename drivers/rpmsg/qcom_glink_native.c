@@ -685,15 +685,24 @@ static int qcom_glink_send_rx_done(struct qcom_glink *glink,
 	cmd.lcid = cid;
 	cmd.liid = iid;
 
-	intent->offset = 0;
+	{
+		void *saved_data = intent->data;
 
-	ret = qcom_glink_tx(glink, &cmd, sizeof(cmd), NULL, 0, wait);
-	if (ret)
-		return ret;
+		intent->offset = 0;
+		/* clear data before TX so remote reuse cannot race with clearing */
+		if (!intent->size && reuse)
+			intent->data = NULL;
 
-	/* clear data if zero copy intent */
-	if (!intent->size)
-		intent->data = NULL;
+		ret = qcom_glink_tx(glink, &cmd, sizeof(cmd), NULL, 0, wait);
+		if (ret) {
+			if (!intent->size && reuse)
+				intent->data = saved_data;
+			return ret;
+		}
+
+		if (!intent->size && !reuse)
+			intent->data = NULL;
+	}
 
 	if (!reuse) {
 		kfree(intent->data);
@@ -728,7 +737,7 @@ static int __qcom_glink_rx_done(struct qcom_glink *glink,
 
 	spin_lock_irqsave(&channel->intent_lock, flags);
 	/* Remove intent from intent defer list */
-	list_del(&intent->node);
+	list_del_init(&intent->node);
 	spin_unlock_irqrestore(&channel->intent_lock, flags);
 
 	ret = qcom_glink_send_rx_done(glink, channel, intent, wait);
@@ -777,7 +786,7 @@ int qcom_glink_rx_done(struct rpmsg_endpoint *ept, void *data)
 	spin_lock_irqsave(&channel->intent_lock, flags);
 	list_for_each_entry_safe(intent, tmp, &channel->defer_intents, node) {
 		if (intent->data == data) {
-			list_del(&intent->node);
+			list_del_init(&intent->node);
 			if (!intent->reuse)
 				idr_remove(&channel->liids, intent->id);
 
@@ -944,6 +953,7 @@ static int qcom_glink_queue_rx_intent_alloc(struct qcom_glink *glink,
 	if (!intent)
 		return -ENOMEM;
 
+	INIT_LIST_HEAD(&intent->node);
 	intent->size = size;
 	intent->reuse = reuseable;
 	intent->ack_pending = ack_pending;
@@ -964,9 +974,14 @@ static int qcom_glink_alloc_intent_data(struct qcom_glink *glink,
 	unsigned long flags;
 	int ret;
 
-	intent->data = kzalloc(intent->size, GFP_KERNEL);
-	if (!intent->data)
-		return -ENOMEM;
+	if (intent->id)
+		return 0;
+
+	if (intent->size) {
+		intent->data = kzalloc(intent->size, GFP_KERNEL);
+		if (!intent->data)
+			return -ENOMEM;
+	}
 
 	spin_lock_irqsave(&channel->intent_lock, flags);
 	ret = idr_alloc_cyclic(&channel->liids, intent, 1, -1, GFP_ATOMIC);
@@ -1141,7 +1156,7 @@ static int qcom_glink_rx_thread(void *data)
 			continue;
 		}
 		intent = list_first_entry(&channel->rx_queue, struct glink_core_rx_intent, node);
-		list_del(&intent->node);
+		list_del_init(&intent->node);
 		spin_unlock_irqrestore(&channel->recv_lock, flags);
 
 		if (intent->data) {
@@ -1254,9 +1269,14 @@ static void qcom_glink_rx_data_handler(struct qcom_glink *glink,
 	}
 
 out:
-	spin_lock(&channel->recv_lock);
-	list_add_tail(&intent->node, &channel->rx_queue);
-	spin_unlock(&channel->recv_lock);
+	{
+		unsigned long flags;
+
+		spin_lock_irqsave(&channel->recv_lock, flags);
+		if (list_empty(&intent->node))
+			list_add_tail(&intent->node, &channel->rx_queue);
+		spin_unlock_irqrestore(&channel->recv_lock, flags);
+	}
 
 	wake_up_interruptible(&channel->rx_wq);
 	channel->buf = NULL;
@@ -1319,6 +1339,7 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail, unsigned i
 				return -ENOMEM;
 			}
 
+			INIT_LIST_HEAD(&intent->node);
 			intent->id = 0xbabababa;
 			intent->size = chunk_size + left_size;
 			intent->offset = 0;
@@ -1427,9 +1448,10 @@ static int qcom_glink_rx_data_zero_copy(struct qcom_glink *glink, size_t avail)
 	intent->data = data;
 	intent->offset = len;
 
-	spin_lock(&channel->recv_lock);
-	list_add_tail(&intent->node, &channel->rx_queue);
-	spin_unlock(&channel->recv_lock);
+	spin_lock_irqsave(&channel->recv_lock, flags);
+	if (list_empty(&intent->node))
+		list_add_tail(&intent->node, &channel->rx_queue);
+	spin_unlock_irqrestore(&channel->recv_lock, flags);
 
 	wake_up_interruptible(&channel->rx_wq);
 
