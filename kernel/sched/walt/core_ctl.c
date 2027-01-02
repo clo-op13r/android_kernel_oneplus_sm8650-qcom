@@ -1920,8 +1920,7 @@ static int cluster_init(const struct cpumask *mask)
 		state = &per_cpu(cpu_state, cpu);
 		state->cluster = cluster;
 		state->cpu = cpu;
-		state->disabled = get_cpu_device(cpu) &&
-				get_cpu_device(cpu)->offline_disabled;
+		state->disabled = !cpu_is_hotpluggable(cpu);
 		list_add_tail(&state->sib, &cluster->lru);
 	}
 	cluster->active_cpus = get_active_cpu_count(cluster);

@@ -118,21 +118,24 @@ u64 walt_sched_clock(void)
 	return sched_clock();
 }
 
-static void walt_resume(void)
+static void walt_resume(void *data)
 {
 	walt_clock_suspended = false;
 }
 
-static int walt_suspend(void)
+static int walt_suspend(void *data)
 {
 	sched_clock_last = sched_clock();
 	walt_clock_suspended = true;
 	return 0;
 }
 
-static struct syscore_ops walt_syscore_ops = {
+static const struct syscore_ops walt_syscore_ops = {
 	.resume		= walt_resume,
 	.suspend	= walt_suspend
+};
+static struct syscore walt_syscore = {
+	.ops = &walt_syscore_ops,
 };
 
 /*
@@ -569,7 +572,7 @@ static bool is_ed_task_present(struct rq *rq, u64 wallclock, struct task_struct 
 
 	wrq->ed_task = NULL;
 
-	if (!is_ed_enabled() || !rq->cfs.h_nr_running)
+	if (!is_ed_enabled() || !rq->cfs.h_nr_runnable)
 		return false;
 
 	list_for_each_entry(p, &rq->cfs_tasks, se.group_node) {
@@ -3739,7 +3742,7 @@ static void remove_task_from_group(struct task_struct *p)
 	transfer_busy_time(rq, wts->grp, p, REM_TASK, wallclock);
 	list_del_init(&wts->grp_list);
 	rcu_assign_pointer(wts->grp, NULL);
-	__task_rq_unlock(rq, &rf);
+	__task_rq_unlock(rq, p, &rf);
 
 	if (!list_empty(&grp->tasks)) {
 		empty_group = 0;
@@ -3776,7 +3779,7 @@ add_task_to_group(struct task_struct *p, struct walt_related_thread_group *grp)
 	transfer_busy_time(rq, grp, p, ADD_TASK, wallclock);
 	list_add(&wts->grp_list, &grp->tasks);
 	rcu_assign_pointer(wts->grp, grp);
-	__task_rq_unlock(rq, &rf);
+	__task_rq_unlock(rq, p, &rf);
 
 	_set_preferred_cluster(grp, wallclock);
 
@@ -6155,8 +6158,6 @@ static void walt_init(struct work_struct *work)
 {
 	static atomic_t already_inited = ATOMIC_INIT(0);
 	struct root_domain *rd = cpu_rq(cpumask_first(cpu_active_mask))->rd;
-	int i;
-
 	if (IS_ENABLED(CONFIG_ARM64_AMU_EXTN))
 		cpu_has_amu_support =
 			cpuid_feature_extract_unsigned_field(read_cpuid(ID_AA64PFR0_EL1),
@@ -6167,7 +6168,7 @@ static void walt_init(struct work_struct *work)
 	if (atomic_cmpxchg(&already_inited, 0, 1))
 		return;
 
-	register_syscore_ops(&walt_syscore_ops);
+	register_syscore(&walt_syscore);
 	BUG_ON(alloc_related_thread_groups());
 	init_clusters();
 	walt_init_tg_pointers();
@@ -6206,11 +6207,8 @@ static void walt_init(struct work_struct *work)
 	walt_boost_init();
 	waltgov_register();
 
-	i = match_string(sched_feat_names, __SCHED_FEAT_NR, "TTWU_QUEUE");
-	if (i >= 0) {
-		static_key_disable(&sched_feat_keys[i]);
-		sysctl_sched_features &= ~(1UL << i);
-	}
+	static_key_disable(&sched_feat_keys[__SCHED_FEAT_TTWU_QUEUE].key_true.key);
+	sysctl_sched_features &= ~(1UL << __SCHED_FEAT_TTWU_QUEUE);
 
 	topology_clear_scale_freq_source(SCALE_FREQ_SOURCE_ARCH, cpu_online_mask);
 
@@ -6237,8 +6235,7 @@ static int walt_module_init(void)
 	register_trace_android_vh_update_topology_flags_workfn(
 			android_vh_update_topology_flags_workfn, NULL);
 
-	if (topology_update_done)
-		schedule_work(&walt_init_work);
+	schedule_work(&walt_init_work);
 
 	walt_cpufreq_cycle_cntr_driver_register();
 	walt_gclk_cycle_counter_driver_register();
