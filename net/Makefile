@@ -2,9 +2,9 @@
 
 
 # Subdirectories
-obj-y += mac80211/
+# built in-tree 7.3 GKI: obj-y += mac80211/
 obj-y += qmsgq/
 obj-y += qrtr/
 obj-y += sched/
-obj-y += wireless/
+# built in-tree 7.3 GKI: obj-y += wireless/
 
