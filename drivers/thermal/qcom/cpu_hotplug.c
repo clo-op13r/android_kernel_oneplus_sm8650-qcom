@@ -176,8 +176,7 @@ static void cpu_hot_register_cdev(struct work_struct *work)
 			container_of(work, struct cpu_hot_cdev, reg_work);
 	int ret = 0;
 
-	cpu_hot_cdev->cdev = thermal_of_cooling_device_register(
-					cpu_hot_cdev->np,
+	cpu_hot_cdev->cdev = thermal_of_cooling_device_register(cpu_hot_cdev->np, 0,
 					cpu_hot_cdev->cdev_name,
 					cpu_hot_cdev,
 					&cpu_hot_cooling_ops);

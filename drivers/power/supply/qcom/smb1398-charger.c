@@ -1127,7 +1127,7 @@ static int smb1398_init_div2_cp_master_psy(struct smb1398_chip *chip)
 	int rc = 0;
 
 	div2_cp_master_psy_cfg.drv_data = chip;
-	div2_cp_master_psy_cfg.of_node = chip->dev->of_node;
+	div2_cp_master_psy_cfg.fwnode = of_fwnode_handle(chip->dev->of_node);
 
 	chip->div2_cp_master_psy = devm_power_supply_register(chip->dev,
 			&div2_cp_master_desc, &div2_cp_master_psy_cfg);
@@ -2228,7 +2228,7 @@ static int smb1398_init_div2_cp_slave_psy(struct smb1398_chip *chip)
 	struct power_supply_config cps_cfg = {};
 
 	cps_cfg.drv_data = chip;
-	cps_cfg.of_node = chip->dev->of_node;
+	cps_cfg.fwnode = of_fwnode_handle(chip->dev->of_node);
 
 	chip->div2_cp_slave_psy = devm_power_supply_register(chip->dev,
 			&div2_cps_psy_desc, &cps_cfg);
@@ -2525,7 +2525,7 @@ static int smb1398_create_pre_regulator_psy(struct smb1398_chip *chip)
 	int rc = 0;
 
 	pre_regulator_psy_cfg.drv_data = chip;
-	pre_regulator_psy_cfg.of_node = chip->dev->of_node;
+	pre_regulator_psy_cfg.fwnode = of_fwnode_handle(chip->dev->of_node);
 
 	chip->pre_regulator_psy = devm_power_supply_register(chip->dev,
 			&pre_regulator_psy_desc,
@@ -3037,7 +3037,7 @@ static int smb1398_probe(struct platform_device *pdev)
 	 */
 
 	indio_dev->dev.parent = &pdev->dev;
-	indio_dev->dev.of_node = pdev->dev.of_node;
+	indio_dev->dev.fwnode = of_fwnode_handle(pdev->dev.of_node);
 	indio_dev->modes = INDIO_DIRECT_MODE;
 	indio_dev->channels = chip->cp_iio_chan_ids;
 	indio_dev->num_channels = chip->nchannels;

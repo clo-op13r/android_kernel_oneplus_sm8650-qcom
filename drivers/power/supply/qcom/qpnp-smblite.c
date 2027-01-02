@@ -645,7 +645,7 @@ static int smblite_init_usb_psy(struct smblite *chip)
 	struct smb_charger *chg = &chip->chg;
 
 	usb_cfg.drv_data = chip;
-	usb_cfg.of_node = chg->dev->of_node;
+	usb_cfg.fwnode = of_fwnode_handle(chg->dev->of_node);
 	chg->usb_psy = devm_power_supply_register(chg->dev,
 						  &usb_psy_desc,
 						  &usb_cfg);
@@ -943,7 +943,7 @@ static int smblite_init_batt_psy(struct smblite *chip)
 	int rc = 0;
 
 	batt_cfg.drv_data = chg;
-	batt_cfg.of_node = chg->dev->of_node;
+	batt_cfg.fwnode = of_fwnode_handle(chg->dev->of_node);
 	chg->batt_psy = devm_power_supply_register(chg->dev,
 					   &batt_psy_desc,
 					   &batt_cfg);
@@ -2138,7 +2138,7 @@ static int smblite_iio_init(struct smblite *chip, struct platform_device *pdev,
 	}
 
 	indio_dev->dev.parent = &pdev->dev;
-	indio_dev->dev.of_node = pdev->dev.of_node;
+	indio_dev->dev.fwnode = of_fwnode_handle(pdev->dev.of_node);
 	indio_dev->name = "qpnp-smblite";
 	indio_dev->modes = INDIO_DIRECT_MODE;
 	indio_dev->channels = chip->iio_chan_ids;

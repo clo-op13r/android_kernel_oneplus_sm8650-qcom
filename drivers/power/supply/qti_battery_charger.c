@@ -1795,7 +1795,7 @@ static int battery_chg_init_psy(struct battery_chg_dev *bcdev)
 	int rc;
 
 	psy_cfg.drv_data = bcdev;
-	psy_cfg.of_node = bcdev->dev->of_node;
+	psy_cfg.fwnode = of_fwnode_handle(bcdev->dev->of_node);
 	if (bcdev->micro_usb) {
 		usb_psy_desc[USB_1_PORT_ID].properties = uusb_props;
 		usb_psy_desc[USB_1_PORT_ID].num_properties = ARRAY_SIZE(uusb_props);
@@ -3174,7 +3174,7 @@ static int battery_chg_probe(struct platform_device *pdev)
 	}
 
 	pst = &bcdev->psy_list[PSY_TYPE_BATTERY];
-	tcd = devm_thermal_of_cooling_device_register(dev, dev->of_node,
+	tcd = devm_thermal_of_child_cooling_device_register(dev, dev->of_node,
 			(char *)pst->psy->desc->name, bcdev, &battery_tcd_ops);
 	if (IS_ERR_OR_NULL(tcd)) {
 		rc = PTR_ERR_OR_ZERO(tcd);

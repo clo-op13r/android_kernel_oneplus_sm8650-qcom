@@ -1,0 +1,1 @@
+../../../sm8650/drivers/thermal/thermal-generic-adc.c

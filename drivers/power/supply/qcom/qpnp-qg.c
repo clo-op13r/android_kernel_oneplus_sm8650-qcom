@@ -2787,7 +2787,7 @@ static int qg_init_iio_psy(struct qpnp_qg *chip,
 
 	indio_dev->info = &qg_iio_info;
 	indio_dev->dev.parent = chip->dev;
-	indio_dev->dev.of_node = chip->dev->of_node;
+	indio_dev->dev.fwnode = of_fwnode_handle(chip->dev->of_node);
 	indio_dev->name = "qpnp,qg";
 	indio_dev->modes = INDIO_DIRECT_MODE;
 	indio_dev->channels = chip->iio_chan;

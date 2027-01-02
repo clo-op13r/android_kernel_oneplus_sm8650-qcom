@@ -1911,7 +1911,7 @@ static int qbg_init_iio(struct qti_qbg *chip,
 
 	indio_dev->info = &qbg_iio_info;
 	indio_dev->dev.parent = chip->dev;
-	indio_dev->dev.of_node = chip->dev->of_node;
+	indio_dev->dev.fwnode = of_fwnode_handle(chip->dev->of_node);
 	indio_dev->name = pdev->name;
 	indio_dev->modes = INDIO_DIRECT_MODE;
 	indio_dev->channels = chip->iio_chan;
