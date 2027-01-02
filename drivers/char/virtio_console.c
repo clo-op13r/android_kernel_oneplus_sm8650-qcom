@@ -1,0 +1,1 @@
+../../../sm8650/drivers/char/virtio_console.c

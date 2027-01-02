@@ -1,0 +1,1 @@
+../../../../sm8650/drivers/char/hw_random/virtio-rng.c

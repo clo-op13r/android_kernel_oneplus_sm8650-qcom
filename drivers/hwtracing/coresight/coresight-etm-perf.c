@@ -1,3 +1,6 @@
+#ifndef ETM_OPT_CTXTID
+#define ETM_OPT_CTXTID 14
+#endif
 // SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright(C) 2015 Linaro Limited. All rights reserved.

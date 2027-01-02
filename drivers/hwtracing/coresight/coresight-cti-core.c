@@ -907,7 +907,7 @@ static int cti_pm_setup(struct cti_drvdata *drvdata)
 
 	cpus_read_lock();
 	ret = cpuhp_setup_state_nocalls_cpuslocked(
-			CPUHP_AP_ARM_CORESIGHT_CTI_STARTING,
+			CPUHP_AP_ARM_CORESIGHT_ONLINE,
 			"arm/coresight_cti:starting",
 			cti_starting_cpu, cti_dying_cpu);
 	if (ret) {
@@ -918,7 +918,7 @@ static int cti_pm_setup(struct cti_drvdata *drvdata)
 	ret = cpu_pm_register_notifier(&cti_cpu_pm_nb);
 	cpus_read_unlock();
 	if (ret) {
-		cpuhp_remove_state_nocalls(CPUHP_AP_ARM_CORESIGHT_CTI_STARTING);
+		cpuhp_remove_state_nocalls(CPUHP_AP_ARM_CORESIGHT_ONLINE);
 		return ret;
 	}
 
@@ -938,7 +938,7 @@ static void cti_pm_release(struct cti_drvdata *drvdata)
 	cti_cpu_drvdata[drvdata->ctidev.cpu] = NULL;
 	if (--nr_cti_cpu == 0) {
 		cpu_pm_unregister_notifier(&cti_cpu_pm_nb);
-		cpuhp_remove_state_nocalls(CPUHP_AP_ARM_CORESIGHT_CTI_STARTING);
+		cpuhp_remove_state_nocalls(CPUHP_AP_ARM_CORESIGHT_ONLINE);
 	}
 }
 

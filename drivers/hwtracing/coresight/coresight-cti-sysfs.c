@@ -838,8 +838,7 @@ static ssize_t chan_gate_enable_show(struct device *dev,
 	if (cfg->ctigate == 0)
 		size = sprintf(buf, "\n");
 	else
-		size = bitmap_print_to_pagebuf(true, buf, &ctigate_bitmask,
-					       cfg->nr_ctm_channels);
+		size = sysfs_emit(buf, (true) ? "%*pbl\n" : "%*pb\n", (int)(cfg->nr_ctm_channels), &ctigate_bitmask);
 	return size;
 }
 static DEVICE_ATTR_RW(chan_gate_enable);
@@ -939,7 +938,7 @@ static ssize_t trigout_filtered_show(struct device *dev,
 	struct cti_config *cfg = &drvdata->config;
 	int size = 0, nr_trig_max = cfg->nr_trig_max;
 
-	size = bitmap_print_to_pagebuf(true, buf, cfg->trig_out_filter, nr_trig_max);
+	size = sysfs_emit(buf, (true) ? "%*pbl\n" : "%*pb\n", (int)(nr_trig_max), cfg->trig_out_filter);
 	return size;
 }
 static DEVICE_ATTR_RO(trigout_filtered);
@@ -1082,8 +1081,7 @@ static ssize_t print_chan_list(struct device *dev,
 	/* list of channels, or 'none' */
 	chan_mask = GENMASK(config->nr_ctm_channels - 1, 0);
 	if (inuse_bits & chan_mask)
-		size = bitmap_print_to_pagebuf(true, buf, &inuse_bits,
-					       config->nr_ctm_channels);
+		size = sysfs_emit(buf, (true) ? "%*pbl\n" : "%*pb\n", (int)(config->nr_ctm_channels), &inuse_bits);
 	else
 		size = sprintf(buf, "\n");
 	return size;
@@ -1157,7 +1155,7 @@ static ssize_t trigin_sig_show(struct device *dev,
 	struct cti_drvdata *drvdata = dev_get_drvdata(dev->parent);
 	struct cti_config *cfg = &drvdata->config;
 
-	return bitmap_print_to_pagebuf(true, buf, con->con_in->used_mask, cfg->nr_trig_max);
+	return sysfs_emit(buf, (true) ? "%*pbl\n" : "%*pb\n", (int)(cfg->nr_trig_max), con->con_in->used_mask);
 }
 
 static ssize_t trigout_sig_show(struct device *dev,
@@ -1170,7 +1168,7 @@ static ssize_t trigout_sig_show(struct device *dev,
 	struct cti_drvdata *drvdata = dev_get_drvdata(dev->parent);
 	struct cti_config *cfg = &drvdata->config;
 
-	return bitmap_print_to_pagebuf(true, buf, con->con_out->used_mask, cfg->nr_trig_max);
+	return sysfs_emit(buf, (true) ? "%*pbl\n" : "%*pb\n", (int)(cfg->nr_trig_max), con->con_out->used_mask);
 }
 
 /* convert a sig type id to a name */
