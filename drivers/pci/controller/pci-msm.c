@@ -4233,6 +4233,7 @@ static int msm_pcie_wr_conf(struct pci_bus *bus, u32 devfn,
 
 /* ECAM ops */
 const struct pci_ecam_ops msm_pcie_ops = {
+	.bus_shift      = 8,
 	.pci_ops        = {
 		.map_bus        = pci_ecam_map_bus,
 		.read           = msm_pcie_rd_conf,
