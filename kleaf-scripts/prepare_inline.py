@@ -150,6 +150,8 @@ def main():
         src = os.path.join(common, common_file)
         diff = os.path.join(soc, diff)
         out = os.path.join(soc, out)
+        if not os.path.exists(diff):
+            continue
         if os.path.exists(out) and not os.path.islink(out) and os.path.getmtime(out) >= max(
             os.path.getmtime(src), os.path.getmtime(diff)
         ):

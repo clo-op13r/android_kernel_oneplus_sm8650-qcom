@@ -271,17 +271,6 @@ def define_common_upstream_files():
         out = "drivers/iommu/arm/arm-smmu-v3/pkvm/arm-smmu-v3.h",
     )
 
-    # TODO: Use hermetic_genrule when prebuilt `patch` tool is available.
-    native.genrule(
-        name = "patched-drivers/regulator/qti_fixed_regulator.c",
-        srcs = [
-            "//common:drivers/regulator/fixed.c",
-            ":drivers/regulator/fixed.diff",
-        ],
-        outs = ["drivers/regulator/qti_fixed_regulator.c"],
-        cmd = "patch --follow-symlinks -o $@ -i $(execpath :drivers/regulator/fixed.diff) $(execpath //common:drivers/regulator/fixed.c)",
-    )
-
     native.genrule(
         name = "patched-drivers/dma/qcom/gpi.c",
         srcs = [
@@ -292,22 +281,3 @@ def define_common_upstream_files():
         cmd = "patch --follow-symlinks -o $@ -i $(execpath :drivers/dma/qcom/gpi_fix.diff) $(execpath //common:drivers/dma/qcom/gpi.c)",
     )
 
-    native.genrule(
-        name = "patched-drivers/net/virtio_net.c",
-        srcs = [
-            "//common:drivers/net/virtio_net.c",
-            ":drivers/net/virtio_net_fix.diff",
-        ],
-        outs = ["drivers/net/virtio_net_fixed.c"],
-        cmd = "patch --follow-symlinks -o $@ -i $(execpath :drivers/net/virtio_net_fix.diff) $(execpath //common:drivers/net/virtio_net.c)",
-    )
-
-    native.genrule(
-        name = "patched-drivers/leds/trigger/ledtrig-netdev.c",
-        srcs = [
-            "//common:drivers/leds/trigger/ledtrig-netdev.c",
-            ":drivers/leds/ledtrig-netdev_fix.diff",
-        ],
-        outs = ["drivers/leds/trigger/ledtrig-netdev_fixed.c"],
-        cmd = "patch --follow-symlinks -o $@ -i $(execpath :drivers/leds/ledtrig-netdev_fix.diff) $(execpath //common:drivers/leds/trigger/ledtrig-netdev.c)",
-    )
