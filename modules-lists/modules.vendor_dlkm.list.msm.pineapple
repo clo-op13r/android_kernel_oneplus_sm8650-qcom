@@ -227,3 +227,4 @@ oplus_bsp_abort_mm_opt.ko
 oplus_bsp_kshrink_slabd.ko
 oplus_bsp_pcppages_opt.ko
 coresight.ko
+qcom-cpufreq-hw.ko

@@ -8,3 +8,5 @@ obj-$(CONFIG_ARM_QCOM_CPUFREQ_HW) += qcom-cpufreq-hw.o
 
 obj-$(CONFIG_ARM_QCOM_CPUFREQ_HW_DEBUG) += qcom-cpufreq-hw-debug.o
 
+
+CFLAGS_qcom-cpufreq-hw.o += -DQCOM_CPUFREQ_HW_IMPL

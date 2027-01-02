@@ -245,3 +245,4 @@ qcom_pdr_msg.ko
 redriver.ko
 si_core_module.ko
 fsa4480_i2c.ko
+qcom-cpufreq-hw.ko
