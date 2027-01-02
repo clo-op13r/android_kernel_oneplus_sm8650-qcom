@@ -520,6 +520,10 @@ struct ufs_qcom_host {
 #endif
 
 	void __iomem *dev_ref_clk_ctrl_mmio;
+	struct resource *ufs_mem_res;
+	struct resource *mcq_sqd_res;
+	void __iomem *mcq_sqd_base;
+	void __iomem *mcq_vs_base;
 	bool is_dev_ref_clk_enabled;
 	struct ufs_hw_version hw_ver;
 

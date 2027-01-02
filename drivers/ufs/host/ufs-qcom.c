@@ -1028,7 +1028,8 @@ static int ufs_qcom_host_reset(struct ufs_hba *hba)
 		goto out;
 	}
 
-	if (host->hw_ver.major >= 0x6) {
+	/* Power on PHY before asserting GCC_UFS_PHY_BCR so gcc_ufs_phy_phy_aux_clk is not held in reset */
+	if (false && host->hw_ver.major >= 0x6) {
 		reenable_intr = hba->is_irq_enabled;
 		ufshcd_disable_irq(hba);
 
@@ -1782,7 +1783,7 @@ static void ufs_qcom_set_esi_affinity_hint(struct ufs_hba *hba)
 	if (!host->esi_affinity_mask)
 		return;
 
-	/* msi lock handled internally in 7.3 */
+	__msi_lock_descs(hba->dev);
 	msi_for_each_desc(desc, hba->dev, MSI_DESC_ALL) {
 		/* Affine IRQ for each desc parsed from DT node */
 		mask = get_cpu_mask(host->esi_affinity_mask[i]);
@@ -1798,7 +1799,7 @@ static void ufs_qcom_set_esi_affinity_hint(struct ufs_hba *hba)
 					__func__, i, desc->irq, ret);
 		i++;
 	}
-	
+	__msi_unlock_descs(hba->dev);
 }
 
 static int ufs_qcom_cpu_online(unsigned int cpu)
@@ -5322,49 +5323,76 @@ static void ufs_qcom_fixup_dev_quirks(struct ufs_hba *hba)
 /* Resources */
 static int ufs_qcom_mcq_config_resource(struct ufs_hba *hba)
 {
+	struct platform_device *pdev = to_platform_device(hba->dev);
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
+	struct resource *res_mem, *res_mcq, *res_sqd, *res_vs;
+	resource_size_t mcq_start, mcq_size;
+
+	res_mem = platform_get_resource_byname(pdev, IORESOURCE_MEM, "ufs_mem");
+	if (!res_mem)
+		res_mem = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+	if (!res_mem) {
+		dev_err(hba->dev, "ufs_mem resource not found\n");
+		return -ENODEV;
+	}
+	host->ufs_mem_res = res_mem;
+
+	res_sqd = platform_get_resource_byname(pdev, IORESOURCE_MEM, "mcq_sqd");
+	if (res_sqd) {
+		host->mcq_sqd_res = res_sqd;
+		host->mcq_sqd_base = devm_ioremap_resource(hba->dev, res_sqd);
+		if (IS_ERR(host->mcq_sqd_base))
+			return PTR_ERR(host->mcq_sqd_base);
+	}
+
+	res_vs = platform_get_resource_byname(pdev, IORESOURCE_MEM, "mcq_vs");
+	if (res_vs) {
+		host->mcq_vs_base = devm_ioremap_resource(hba->dev, res_vs);
+		if (IS_ERR(host->mcq_vs_base))
+			return PTR_ERR(host->mcq_vs_base);
+	}
+
+	res_mcq = platform_get_resource_byname(pdev, IORESOURCE_MEM, "mcq");
+	if (res_mcq) {
+		hba->mcq_base = devm_ioremap_resource(hba->dev, res_mcq);
+		if (IS_ERR(hba->mcq_base))
+			return PTR_ERR(hba->mcq_base);
+		return 0;
+	}
+
+	mcq_start = res_mem->start + MCQ_SQATTR_OFFSET(hba->mcq_capabilities);
+	mcq_size = hba->nr_hw_queues * MCQ_QCFG_SIZE;
+	hba->mcq_base = devm_ioremap(hba->dev, mcq_start, mcq_size);
+	if (!hba->mcq_base) {
+		dev_err(hba->dev, "Failed to ioremap MCQ region %pa+%pa\n",
+			&mcq_start, &mcq_size);
+		return -ENOMEM;
+	}
+
 	return 0;
 }
 
 static int ufs_qcom_op_runtime_config(struct ufs_hba *hba)
 {
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct ufshcd_mcq_opr_info_t *opr;
+	u32 sqd_offsets[OPR_MAX] = {
+		[OPR_SQD]  = 0x00,
+		[OPR_SQIS] = 0x40,
+		[OPR_CQD]  = 0x80,
+		[OPR_CQIS] = 0xC0,
+	};
 	int i;
-	u32 doorbell_offsets[OPR_MAX];
 
-	/*
-	 * Configure doorbell address offsets in MCQ configuration registers.
-	 * These values are offsets relative to mmio_base (UFS_HCI_BASE).
-	 *
-	 * Memory Layout:
-	 * - mmio_base = UFS_HCI_BASE
-	 * - mcq_base  = MCQ_CONFIG_BASE = mmio_base + (UFS_QCOM_MCQCAP_QCFGPTR * 0x200)
-	 * - Doorbell registers are at: mmio_base + (UFS_QCOM_MCQCAP_QCFGPTR * 0x200) +
-	 * -				UFS_QCOM_MCQ_SQD_OFFSET
-	 * - Which is also: mcq_base +  UFS_QCOM_MCQ_SQD_OFFSET
-	 */
+	if (!host->ufs_mem_res || !host->mcq_sqd_res || !host->mcq_sqd_base)
+		return -EINVAL;
 
-	doorbell_offsets[OPR_SQD] = UFS_QCOM_SQD_ADDR_OFFSET;
-	doorbell_offsets[OPR_SQIS] = UFS_QCOM_SQIS_ADDR_OFFSET;
-	doorbell_offsets[OPR_CQD] = UFS_QCOM_CQD_ADDR_OFFSET;
-	doorbell_offsets[OPR_CQIS] = UFS_QCOM_CQIS_ADDR_OFFSET;
-
-	/*
-	 * Configure MCQ operation registers.
-	 *
-	 * The doorbell registers are physically located within the MCQ region:
-	 * - doorbell_physical_addr = mmio_base + doorbell_offset
-	 * - doorbell_physical_addr = mcq_base + (doorbell_offset - MCQ_CONFIG_OFFSET)
-	 */
 	for (i = 0; i < OPR_MAX; i++) {
 		opr = &hba->mcq_opr[i];
-		opr->offset = doorbell_offsets[i];  /* Offset relative to mmio_base */
-		opr->stride = UFS_QCOM_MCQ_STRIDE;  /* 256 bytes between queues */
-
-		/*
-		 * Calculate the actual doorbell base address within MCQ region:
-		 * base = mcq_base + (doorbell_offset - MCQ_CONFIG_OFFSET)
-		 */
-		opr->base = hba->mcq_base + (opr->offset - UFS_QCOM_MCQ_CONFIG_OFFSET);
+		opr->offset = (host->mcq_sqd_res->start - host->ufs_mem_res->start) +
+			      sqd_offsets[i];
+		opr->stride = UFS_QCOM_MCQ_STRIDE;
+		opr->base = host->mcq_sqd_base + sqd_offsets[i];
 	}
 
 	return 0;
@@ -5378,8 +5406,12 @@ static int ufs_qcom_get_hba_mac(struct ufs_hba *hba)
 static int ufs_qcom_get_outstanding_cqs(struct ufs_hba *hba,
 					unsigned long *ocqs)
 {
-	/* Read from MCQ vendor-specific register in MCQ region */
-	*ocqs = readl(hba->mcq_base + UFS_MEM_CQIS_VS);
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
+
+	if (!host->mcq_vs_base)
+		return -EINVAL;
+
+	*ocqs = readl(host->mcq_vs_base + UFS_MEM_CQIS_VS);
 
 	return 0;
 }
@@ -5432,7 +5464,7 @@ static int ufs_qcom_config_esi(struct ufs_hba *hba)
 		return ret;
 	}
 
-	/* msi lock handled internally in 7.3 */
+	__msi_lock_descs(hba->dev);
 	msi_for_each_desc(desc, hba->dev, MSI_DESC_ALL) {
 		ret = devm_request_irq(hba->dev, desc->irq,
 				       ufs_qcom_mcq_esi_handler,
@@ -5444,17 +5476,17 @@ static int ufs_qcom_config_esi(struct ufs_hba *hba)
 			break;
 		}
 	}
-	
+	__msi_unlock_descs(hba->dev);
 
 	if (ret) {
 		/* Rewind */
-		/* msi lock handled internally in 7.3 */
+		__msi_lock_descs(hba->dev);
 		msi_for_each_desc(desc, hba->dev, MSI_DESC_ALL) {
 			if (desc == failed_desc)
 				break;
 			devm_free_irq(hba->dev, desc->irq, hba);
 		}
-		
+		__msi_unlock_descs(hba->dev);
 		platform_device_msi_free_irqs_all(hba->dev);
 	} else {
 		if (host->hw_ver.major == 6)
