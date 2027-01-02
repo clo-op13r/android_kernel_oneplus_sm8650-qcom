@@ -12,7 +12,11 @@ static inline long qcom_divider_round_rate(struct clk_hw *hw, unsigned long rate
 		unsigned long *prate, const struct clk_div_table *table,
 		u8 width, unsigned long flags)
 {
-	struct clk_rate_request req = { .rate = rate, .best_parent_rate = *prate };
+	struct clk_rate_request req = {
+		.rate = rate,
+		.best_parent_hw = clk_hw_get_parent(hw),
+		.best_parent_rate = *prate,
+	};
 	int ret = divider_determine_rate(hw, &req, table, width, flags);
 	if (ret < 0)
 		return ret;
@@ -29,7 +33,11 @@ static inline long qcom_qcom_divider_round_rate(struct clk_hw *hw, unsigned long
 		unsigned long *prate, const struct clk_div_table *table,
 		u8 width, unsigned long flags)
 {
-	struct clk_rate_request req = { .rate = rate, .best_parent_rate = *prate };
+	struct clk_rate_request req = {
+		.rate = rate,
+		.best_parent_hw = clk_hw_get_parent(hw),
+		.best_parent_rate = *prate,
+	};
 	int ret = divider_determine_rate(hw, &req, table, width, flags);
 	if (ret < 0)
 		return ret;
