@@ -3719,8 +3719,8 @@ static void geni_i2c_shutdown(struct platform_device *pdev)
 	struct geni_i2c_dev *gi2c = platform_get_drvdata(pdev);
 
 	I2C_LOG_DBG(gi2c->ipcl, false, gi2c->dev, "Enter %s:%d\n", __func__, true);
-	/* Make client i2c transfers start failing */
-	i2c_mark_adapter_suspended(&gi2c->adap);
+	/* Keep adapter active during shutdown for OPLUS platform consumers */
+	(void)gi2c;
 }
 
 /**
