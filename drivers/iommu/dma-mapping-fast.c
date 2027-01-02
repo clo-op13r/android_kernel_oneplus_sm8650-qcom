@@ -999,11 +999,19 @@ static void fast_smmu_reserve_iommu_regions(struct device *dev,
 	qcom_iommu_get_resv_regions(dev, &resv_regions);
 	spin_lock_irqsave(&mapping->lock, flags);
 	list_for_each_entry(region, &resv_regions, list) {
-		unsigned long lo, hi;
+		u64 lo, hi, reg_end, fast_end;
 
-		lo = max(fast->base, region->start);
-		hi = min(fast->base + fast->size - 1,
-			 region->start + region->length - 1);
+		if (!region->length)
+			continue;
+		reg_end = region->start + region->length - 1;
+		fast_end = fast->base + fast->size - 1;
+		if (reg_end < fast->base || region->start > fast_end)
+			continue;
+
+		lo = max_t(u64, fast->base, region->start);
+		hi = min_t(u64, fast_end, reg_end);
+		if (lo > hi)
+			continue;
 
 		lo = (lo - fast->base) >> FAST_PAGE_SHIFT;
 		hi = (hi - fast->base) >> FAST_PAGE_SHIFT;

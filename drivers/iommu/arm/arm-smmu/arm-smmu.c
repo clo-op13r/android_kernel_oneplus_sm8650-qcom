@@ -1671,7 +1671,10 @@ static int arm_smmu_init_domain_context(struct arm_smmu_domain *smmu_domain,
 	/* Update the domain's page sizes to reflect the page table format */
 	domain->pgsize_bitmap = pgtbl_cfg->pgsize_bitmap;
 
-	if (pgtbl_cfg->quirks & IO_PGTABLE_QUIRK_ARM_TTBR1) {
+	if (smmu_domain->mapping_cfg.fast) {
+		domain->geometry.aperture_start = pgtbl_info->iova_base;
+		domain->geometry.aperture_end = pgtbl_info->iova_end;
+	} else if (pgtbl_cfg->quirks & IO_PGTABLE_QUIRK_ARM_TTBR1) {
 		domain->geometry.aperture_start = ~0UL << ias;
 		domain->geometry.aperture_end = ~0UL;
 	} else {
@@ -2948,11 +2951,55 @@ static void arm_smmu_get_resv_regions(struct device *dev,
 	int prot = IOMMU_WRITE | IOMMU_NOEXEC | IOMMU_MMIO;
 
 	if (dev->of_node) {
+		const __be32 *prop;
+		int len, naddr, nsize;
+		bool put_np = false;
+
 		np = of_parse_phandle(dev->of_node, "qcom,iommu-group", 0);
-		if (!np)
+		if (np)
+			put_np = true;
+		else
 			np = dev->of_node;
 
-		/* pineapple DT still uses legacy qcom,iommu-dma-addr-pool */
+		prop = of_get_property(np, "qcom,iommu-dma-addr-pool", &len);
+		if (prop) {
+			naddr = of_n_addr_cells(np);
+			nsize = of_n_size_cells(np);
+			len /= sizeof(u32);
+			if (naddr && nsize && len >= (naddr + nsize) &&
+			    !(len % (naddr + nsize))) {
+				u64 pool_start = U64_MAX, pool_end = 0;
+				const __be32 *endp = prop + len;
+
+				while (prop < endp) {
+					u64 base = of_read_number(prop, naddr);
+					u64 size = of_read_number(prop + naddr, nsize);
+
+					if (base < pool_start)
+						pool_start = base;
+					if (base + size > pool_end)
+						pool_end = base + size;
+					prop += naddr + nsize;
+				}
+
+				if (pool_start > 0 && pool_start < U64_MAX) {
+					region = iommu_alloc_resv_region(0, pool_start,
+							0, IOMMU_RESV_RESERVED, GFP_KERNEL);
+					if (region)
+						list_add_tail(&region->list, head);
+				}
+				if (pool_end > 0 && pool_end < (1ULL << 48)) {
+					region = iommu_alloc_resv_region(pool_end,
+							(1ULL << 48) - pool_end,
+							0, IOMMU_RESV_RESERVED, GFP_KERNEL);
+					if (region)
+						list_add_tail(&region->list, head);
+				}
+			}
+		}
+
+		if (put_np)
+			of_node_put(np);
 	}
 
 	region = iommu_alloc_resv_region(MSI_IOVA_BASE, MSI_IOVA_LENGTH,
