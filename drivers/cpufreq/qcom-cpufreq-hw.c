@@ -346,8 +346,8 @@ static int qcom_cpufreq_hw_read_lut(struct device *cpu_dev,
 		} else if (freq != prev_freq) {
 			if (!qcom_cpufreq_update_opp(cpu_dev, freq, volt)) {
 				table[i].frequency = freq;
-				if (core_count < max_cc)
-					table[i].flags = CPUFREQ_BOOST_FREQ;
+				if (core_count >= max_cc)
+					drv_data->last_non_boost_freq = freq;
 				dev_dbg(cpu_dev, "index=%d freq=%d, core_count %d\n", i,
 				freq, core_count);
 			} else {
@@ -386,11 +386,12 @@ static int qcom_cpufreq_hw_read_lut(struct device *cpu_dev,
 	table[i].frequency = CPUFREQ_TABLE_END;
 	policy->freq_table = table;
 
-	for (i = 0; i < soc_data->lut_max_entries && table[i].frequency != CPUFREQ_TABLE_END; i++) {
-		if (table[i].flags == CPUFREQ_BOOST_FREQ)
-			break;
-
-		drv_data->last_non_boost_freq = table[i].frequency;
+	if (!drv_data->last_non_boost_freq) {
+		for (i = 0; i < soc_data->lut_max_entries && table[i].frequency != CPUFREQ_TABLE_END; i++) {
+			if (table[i].flags == CPUFREQ_BOOST_FREQ)
+				break;
+			drv_data->last_non_boost_freq = table[i].frequency;
+		}
 	}
 
 	dev_pm_opp_set_sharing_cpus(cpu_dev, policy->cpus);
