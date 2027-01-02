@@ -277,13 +277,9 @@ static int handle_ucsi_notify(struct ucsi_dev *udev, void *data, size_t len)
 	con_num = UCSI_CCI_CONNECTOR(cci);
 	pr_debug("con_num: %u num_connectors: %u\n", con_num,
 		udev->ucsi->cap.num_connectors);
+	(void)con;
 
-	if (con_num && con_num <= udev->ucsi->cap.num_connectors &&
-		udev->ucsi->connector) {
-		con = &udev->ucsi->connector[con_num - 1];
-		if (con && con->ucsi)
-			ucsi_connector_change(udev->ucsi, con_num);
-	}
+	ucsi_notify_common(udev->ucsi, cci);
 	mutex_unlock(&udev->state_lock);
 
 	return 0;
