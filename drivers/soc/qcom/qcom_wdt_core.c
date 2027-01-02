@@ -158,6 +158,20 @@ static struct notifier_block qcom_wdt_notif_block = {
 	.notifier_call = qcom_wdt_hibernation_notifier,
 };
 
+static int qcom_wdt_reboot_notifier(struct notifier_block *nb,
+				    unsigned long action, void *data)
+{
+	if (wdog_data && wdog_data->enabled) {
+		wdog_data->ops->reset_wdt(wdog_data);
+		wdog_data->last_pet = sched_clock();
+	}
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block qcom_wdt_reboot_nb = {
+	.notifier_call = qcom_wdt_reboot_notifier,
+};
+
 #ifdef CONFIG_PM_SLEEP
 /**
  *  qcom_wdt_pet_suspend() - Suspends qcom watchdog functionality.
@@ -640,6 +654,7 @@ void qcom_wdt_remove(struct platform_device *pdev)
 {
 	struct msm_watchdog_data *wdog_dd = platform_get_drvdata(pdev);
 
+	unregister_reboot_notifier(&qcom_wdt_reboot_nb);
 	if (!IPI_CORES_IN_LPM)
 		cpu_pm_unregister_notifier(&wdog_dd->wdog_cpu_pm_nb);
 
@@ -788,6 +803,7 @@ static int qcom_wdt_init(struct msm_watchdog_data *wdog_dd,
 	ret = register_pm_notifier(&qcom_wdt_notif_block);
 	if (ret)
 		return ret;
+	register_reboot_notifier(&qcom_wdt_reboot_nb);
 
 	delay_time = msecs_to_jiffies(wdog_dd->pet_time);
 	wdog_dd->ops->set_bark_time(wdog_dd->bark_time, wdog_dd);
