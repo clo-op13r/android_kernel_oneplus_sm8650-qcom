@@ -754,7 +754,7 @@ static dma_addr_t fast_smmu_dma_map_resource(
 	return dma_addr + offset;
 }
 
-static void fast_smmu_dma_unmap_resource(
+static void __maybe_unused fast_smmu_dma_unmap_resource(
 			struct device *dev, dma_addr_t addr,
 			size_t size, enum dma_data_direction dir,
 			unsigned long attrs)
@@ -807,21 +807,34 @@ static int fast_smmu_notify(struct notifier_block *self,
 	}
 }
 
+static dma_addr_t fast_smmu_map_phys(struct device *dev, phys_addr_t phys,
+	size_t size, enum dma_data_direction dir, unsigned long attrs)
+{
+	if (pfn_valid(PHYS_PFN(phys)))
+		return fast_smmu_map_page(dev, phys_to_page(phys),
+					  offset_in_page(phys), size, dir, attrs);
+	return fast_smmu_dma_map_resource(dev, phys, size, dir, attrs);
+}
+
+static void fast_smmu_unmap_phys(struct device *dev, dma_addr_t dma_handle,
+	size_t size, enum dma_data_direction dir, unsigned long attrs)
+{
+	fast_smmu_unmap_page(dev, dma_handle, size, dir, attrs);
+}
+
 static const struct dma_map_ops fast_smmu_dma_ops = {
 	.alloc = fast_smmu_alloc,
 	.free = fast_smmu_free,
 	.mmap = fast_smmu_mmap_attrs,
 	.get_sgtable = fast_smmu_get_sgtable,
-	.map_page = fast_smmu_map_page,
-	.unmap_page = fast_smmu_unmap_page,
+	.map_phys = fast_smmu_map_phys,
+	.unmap_phys = fast_smmu_unmap_phys,
 	.sync_single_for_cpu = fast_smmu_sync_single_for_cpu,
 	.sync_single_for_device = fast_smmu_sync_single_for_device,
 	.map_sg = fast_smmu_map_sg,
 	.unmap_sg = fast_smmu_unmap_sg,
 	.sync_sg_for_cpu = fast_smmu_sync_sg_for_cpu,
 	.sync_sg_for_device = fast_smmu_sync_sg_for_device,
-	.map_resource = fast_smmu_dma_map_resource,
-	.unmap_resource = fast_smmu_dma_unmap_resource,
 };
 
 /**

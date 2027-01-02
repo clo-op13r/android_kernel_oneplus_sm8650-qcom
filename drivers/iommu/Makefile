@@ -3,7 +3,7 @@
 ccflags-y += -I$(src)
 
 # Subdirectories
-obj-y += arm/arm-smmu-v3/
+# disabled for 7.3 pineapple: obj-y += arm/arm-smmu-v3/
 obj-y += arm/arm-smmu/
 
 obj-$(CONFIG_QTI_IOMMU_SUPPORT) += iommu-logger.o
