@@ -1,0 +1,1 @@
+../../../../sm8650/drivers/phy/qualcomm/phy-qcom-qmp-pcs-sgmii.h

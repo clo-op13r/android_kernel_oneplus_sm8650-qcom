@@ -3,10 +3,10 @@
 ccflags-y += -I$(src)
 
 # Subdirectories
-obj-y += zram/
+# disabled for 7.3 pineapple: obj-y += zram/
 
-obj-$(CONFIG_VIRTIO_BLK) += virtio_block.o
-virtio_block-objs += virtio_blk.o
+# disabled for 7.3: obj-$(CONFIG_VIRTIO_BLK) += virtio_block.o
+# disabled for 7.3 pineapple: virtio_block-objs += virtio_blk.o
 
-obj-$(CONFIG_VIRTIO_BLK_QTI_CRYPTO) += virtio_blk_qti_crypto.o
+# disabled for 7.3 pineapple: obj-$(CONFIG_VIRTIO_BLK_QTI_CRYPTO) += virtio_blk_qti_crypto.o
 

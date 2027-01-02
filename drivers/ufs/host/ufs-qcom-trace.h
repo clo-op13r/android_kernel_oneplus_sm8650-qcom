@@ -10,6 +10,10 @@
 #define _TRACE_UFS_QCOM_H
 
 #include <linux/tracepoint.h>
+#include "drivers/ufs/core/ufs_trace_types.h"
+#ifndef UFS_DEV_COMP
+#define UFS_DEV_COMP 2
+#endif
 
 #define str_opcode(opcode)						\
 	__print_symbolic(opcode,					\

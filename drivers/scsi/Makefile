@@ -2,5 +2,5 @@
 
 ccflags-y += -I$(src)
 
-obj-$(CONFIG_CHR_DEV_SG) += sg.o
+# disabled for 7.3 pineapple: obj-$(CONFIG_CHR_DEV_SG) += sg.o
 
