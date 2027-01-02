@@ -243,6 +243,5 @@ debug-regulator.ko
 qti-regmap-debugfs.ko
 qcom_pdr_msg.ko
 redriver.ko
-qti-battery-charger.ko
 si_core_module.ko
 fsa4480_i2c.ko

@@ -151,7 +151,6 @@ oplus_trackpoint_report.ko
 oplus_gauge_i2c_rst.ko
 qcom_pdr_msg.ko
 redriver.ko
-qti-battery-charger.ko
 si_core_module.ko
 fsa4480_i2c.ko
 q6_notifier_dlkm.ko
@@ -185,6 +184,7 @@ oplus_audio_extend.ko
 oplus_audio_sipa.ko
 oplus_audio_sipa_tuning.ko
 btpower.ko
+bt_fm_slim.ko
 radio-i2c-rtc6226-qca.ko
 camera.ko
 gsim.ko
