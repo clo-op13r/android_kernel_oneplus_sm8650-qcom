@@ -1,0 +1,1 @@
+../../../sm8650/drivers/spi/spi-geni-qcom.c

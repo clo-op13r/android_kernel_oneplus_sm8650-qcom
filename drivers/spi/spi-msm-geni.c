@@ -1,3 +1,6 @@
+#ifndef SPI_CS_CNT_MAX
+#define SPI_CS_CNT_MAX 4
+#endif
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2017-2021, The Linux Foundation. All rights reserved.

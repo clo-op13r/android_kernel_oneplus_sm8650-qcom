@@ -1,0 +1,1 @@
+../../../../sm8650/drivers/i2c/busses/i2c-qcom-geni.c

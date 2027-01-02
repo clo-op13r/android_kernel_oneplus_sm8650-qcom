@@ -58,15 +58,22 @@ static bool con_enabled = IS_ENABLED(CONFIG_SERIAL_MSM_GENI_CONSOLE_DEFAULT_ENAB
 #define SE_UART_IO3_VAL			(0x248)
 #define SE_UART_TX_TRANS_CFG		(0x25C)
 #define M_IRQ_ENABLE			(0x614)
+#undef M_CMD_ERR_STATUS
 #define M_CMD_ERR_STATUS		(0x624)
+#undef M_FW_ERR_STATUS
 #define M_FW_ERR_STATUS			(0x628)
 #define M_GP_LENGTH			(0x910)
 #define S_GP_LENGTH			(0x914)
+#undef SE_HW_PARAM_2
 #define SE_HW_PARAM_2			(0xE2C)
+#undef SE_DMA_DEBUG_REG0
 #define SE_DMA_DEBUG_REG0		(0xE40)
+#undef SE_DMA_IF_EN
 #define SE_DMA_IF_EN			(0x004)
 #define SE_GENI_GENERAL_CFG		(0x10)
+#undef SE_DMA_TX_MAX_BURST
 #define SE_DMA_TX_MAX_BURST		(0xC5C)
+#undef SE_DMA_RX_MAX_BURST
 #define SE_DMA_RX_MAX_BURST		(0xD5C)
 
 /* SE_GENI_CFG_REG64 */
@@ -4816,7 +4823,7 @@ static void msm_geni_serial_shutdown(struct uart_port *uport)
 
 	/* Stop the console before stopping the current tx */
 	if (uart_console(uport)) {
-		console_stop(uport->cons);
+		console_suspend(uport->cons);
 		disable_irq(uport->irq);
 	} else {
 		if (!usage_count || !pm_runtime_active(uport->dev)) {
