@@ -566,6 +566,7 @@ static struct clk_regmap *video_cc_pineapple_clocks[] = {
 static const struct qcom_reset_map video_cc_pineapple_resets[] = {
 	[VCODEC_VIDEO_CC_INTERFACE_BCR] = { 0x80f0 },
 	[VCODEC_VIDEO_CC_MVS0_BCR] = { 0x80a0 },
+	[VIDEO_CC_MVS0_CLK_ARES] = { 0x80b8, 2 },
 	[VIDEO_CC_MVS0C_CLK_ARES] = { 0x8064, 2 },
 	[VCODEC_VIDEO_CC_MVS0C_BCR] = { 0x8048 },
 	[VCODEC_VIDEO_CC_MVS1_BCR] = { 0x80c8 },
@@ -656,7 +657,7 @@ static int video_cc_pineapple_probe(struct platform_device *pdev)
 	regmap_update_bits(regmap, 0x8150, BIT(0), BIT(0));
 	regmap_update_bits(regmap, 0x8124, BIT(0), BIT(0));
 
-	ret = qcom_cc_really_probe(pdev, &video_cc_pineapple_desc, regmap);
+	ret = qcom_cc_really_probe(&pdev->dev, &video_cc_pineapple_desc, regmap);
 	if (ret) {
 		dev_err(&pdev->dev, "Failed to register VIDEO CC clocks\n");
 		return ret;
