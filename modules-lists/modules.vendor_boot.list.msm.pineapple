@@ -25,6 +25,7 @@ smem.ko
 socinfo.ko
 cpu_phys_log_map.ko
 qcom_wdt_core.ko
+gh_virt_wdt.ko
 llcc-qcom.ko
 minidump.ko
 gic_intr_routing.ko
