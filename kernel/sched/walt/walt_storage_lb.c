@@ -95,7 +95,7 @@ static bool move_task(int src_cpu, int dst_cpu, cpumask_t *dst_cpu_mask_to_avoid
 		util = task_util(p);
 
 		if (util > max_task_util) {
-			if (task_is_blocked(p) || task_current_donor(rq, p) ^ task_current(rq, p))
+			if (walt_task_is_blocked(p) || task_current_donor(rq, p) ^ task_current(rq, p))
 				continue;
 			max_task_util = util;
 			target_task = p;

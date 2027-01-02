@@ -2065,4 +2065,13 @@ static inline void get_entry_instr(enum trace_type type) {}
 static inline void update_instruction_data(enum trace_type type) {}
 #endif
 
+static inline bool walt_task_is_blocked(struct task_struct *p)
+{
+#ifdef CONFIG_SCHED_PROXY_EXEC
+	return task_is_blocked(p) || p->is_blocked;
+#else
+	return task_is_blocked(p);
+#endif
+}
+
 #endif /* _WALT_H */

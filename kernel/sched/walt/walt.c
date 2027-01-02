@@ -1270,14 +1270,14 @@ static void migrate_busy_time_subtraction(struct task_struct *p, int new_cpu)
 		return;
 
 	pstate = READ_ONCE(p->__state);
-	if (!(pstate == TASK_WAKING) && !READ_ONCE(p->on_rq) && !task_is_blocked(p))
+	if (!(pstate == TASK_WAKING) && !READ_ONCE(p->on_rq) && !walt_task_is_blocked(p))
 		return;
 
 	/*
 	 * only BUG if task is not blocked, a blocked task can migrate to owner's CPU
 	 * and in that case task's state is SLEEP and on_rq can be 0 during migration.
 	 */
-	if (!task_is_blocked(p) && !p->on_rq && READ_ONCE(p->__state) != TASK_WAKING) {
+	if (!walt_task_is_blocked(p) && !p->on_rq && READ_ONCE(p->__state) != TASK_WAKING) {
 		WALT_BUG(WALT_BUG_WALT, p,
 				"CPU%d: %s task %s(%d)'s state=0x%x src_rq=%d p->on_rq=%d",
 				raw_smp_processor_id(), __func__, p->comm, p->pid,
@@ -1286,7 +1286,7 @@ static void migrate_busy_time_subtraction(struct task_struct *p, int new_cpu)
 		return;
 	}
 
-	in_proxy_migration = !READ_ONCE(p->on_rq) && task_is_blocked(p);
+	in_proxy_migration = !READ_ONCE(p->on_rq) && walt_task_is_blocked(p);
 	if (pstate == TASK_WAKING || in_proxy_migration)
 		raw_spin_rq_lock(src_rq);
 
@@ -5179,11 +5179,11 @@ static void android_rvh_set_task_cpu(void *unused, struct task_struct *p, unsign
 	migrate_busy_time_subtraction(p, (int) new_cpu);
 
 	/* a blocked task can move to owner's cpu(which may not be in it's affinity mask) */
-	if (!task_is_blocked(p) && !cpumask_test_cpu(new_cpu, p->cpus_ptr))
+	if (!walt_task_is_blocked(p) && !cpumask_test_cpu(new_cpu, p->cpus_ptr))
 		WALT_BUG(WALT_BUG_WALT, p, "selecting unaffined cpu=%d comm=%s(%d) affinity=0x%lx",
 			 new_cpu, p->comm, p->pid, (*(cpumask_bits(p->cpus_ptr))));
 
-	if (!p->in_execve &&
+	if (!walt_task_is_blocked(p) && !p->in_execve &&
 	    is_compat_thread(task_thread_info(p)) &&
 	    !cpumask_test_cpu(new_cpu, system_32bit_el0_cpumask()))
 		WALT_BUG(WALT_BUG_WALT, p,

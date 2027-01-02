@@ -250,7 +250,7 @@ static inline bool _walt_can_migrate_task(struct task_struct *p, int dst_cpu,
 	if (p->se.sched_delayed)
 		return false;
 
-	if (task_is_blocked(p) || (task_current_donor(rq, p) ^ task_current(rq, p)))
+	if (walt_task_is_blocked(p) || (task_current_donor(rq, p) ^ task_current(rq, p)))
 		return false;
 
 	/* Don't detach task if it is under active migration */
