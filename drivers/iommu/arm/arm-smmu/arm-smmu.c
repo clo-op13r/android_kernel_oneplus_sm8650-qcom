@@ -1632,6 +1632,7 @@ static int arm_smmu_init_domain_context(struct arm_smmu_domain *smmu_domain,
 	pgtbl_info->iommu_tlb_ops = &arm_smmu_iotlb_ops;
 	pgtbl_info->pgtable_log_ops = &arm_smmu_pgtable_log_ops;
 	pgtbl_info->cfg = (struct io_pgtable_cfg) {
+		.pgsize_bitmap	= smmu->pgsize_bitmap,
 		.ias		= ias,
 		.oas		= oas,
 		.coherent_walk	= is_iommu_pt_coherent(smmu_domain),
@@ -1803,6 +1804,11 @@ static struct iommu_domain *arm_smmu_domain_alloc_paging(struct device *dev)
 	spin_lock_init(&smmu_domain->sync_lock);
 	spin_lock_init(&smmu_domain->iotlb_gather_lock);
 	smmu_domain->secure_vmid = VMID_INVAL;
+	if (dev) {
+		struct arm_smmu_master_cfg *cfg = dev_iommu_priv_get(dev);
+		if (cfg && cfg->smmu)
+			smmu_domain->domain.pgsize_bitmap = cfg->smmu->pgsize_bitmap;
+	}
 
 	return &smmu_domain->domain;
 }
@@ -2946,9 +2952,7 @@ static void arm_smmu_get_resv_regions(struct device *dev,
 		if (!np)
 			np = dev->of_node;
 
-		if (of_property_present(np, "qcom,iommu-dma-addr-pool"))
-			WARN(1, "%s: qcom,iommu-dma-addr-pool is deprecated. Switch to using iommu-addresses.",
-				dev_name(dev));
+		/* pineapple DT still uses legacy qcom,iommu-dma-addr-pool */
 	}
 
 	region = iommu_alloc_resv_region(MSI_IOVA_BASE, MSI_IOVA_LENGTH,

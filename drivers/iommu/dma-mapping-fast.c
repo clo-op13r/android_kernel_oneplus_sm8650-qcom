@@ -990,7 +990,7 @@ static void fast_smmu_reserve_iommu_regions(struct device *dev,
 {
 	struct iommu_resv_region *region;
 	unsigned long flags;
-	struct dma_fast_smmu_mapping *mapping = dev_get_mapping(dev);
+	struct dma_fast_smmu_mapping *mapping = fast;
 	LIST_HEAD(resv_regions);
 
 	if (dev_is_pci(dev))
@@ -1087,13 +1087,11 @@ int fast_smmu_init_mapping(struct device *dev, struct iommu_domain *domain,
 }
 EXPORT_SYMBOL(fast_smmu_init_mapping);
 
-static void __fast_smmu_setup_dma_ops(void *data, struct device *dev)
+static void fast_smmu_setup_dma_ops_common(struct device *dev,
+					   struct iommu_domain *domain)
 {
 	struct dma_fast_smmu_mapping *fast;
-	struct iommu_domain *domain;
 	int ret;
-
-	domain = iommu_get_domain_for_dev(dev);
 	if (!domain)
 		return;
 
@@ -1101,7 +1099,7 @@ static void __fast_smmu_setup_dma_ops(void *data, struct device *dev)
 	if (ret < 0 || !(ret & QCOM_IOMMU_MAPPING_CONF_FAST))
 		return;
 
-	fast = dev_get_mapping(dev);
+	fast = fast_smmu_lookup_mapping(domain);
 	if (!fast) {
 		dev_err(dev, "Missing fastmap iova cookie\n");
 		return;
@@ -1111,13 +1109,21 @@ static void __fast_smmu_setup_dma_ops(void *data, struct device *dev)
 	dev->dma_ops = &fast_smmu_dma_ops;
 }
 
+static void __fast_smmu_setup_dma_ops(void *data, struct device *dev)
+{
+	struct iommu_domain *domain;
+
+	domain = dev->iommu_group ? iommu_driver_get_domain_for_dev(dev) : NULL;
+	fast_smmu_setup_dma_ops_common(dev, domain);
+}
+
 /*
  * Called by drivers who create their own iommu domains via
  * iommu_domain_alloc().
  */
 void fast_smmu_setup_dma_ops(struct device *dev)
 {
-	__fast_smmu_setup_dma_ops(NULL, dev);
+	fast_smmu_setup_dma_ops_common(dev, iommu_get_domain_for_dev(dev));
 }
 EXPORT_SYMBOL(fast_smmu_setup_dma_ops);
 
