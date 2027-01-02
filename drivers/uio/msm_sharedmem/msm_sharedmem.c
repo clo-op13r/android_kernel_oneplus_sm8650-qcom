@@ -31,7 +31,7 @@ static int uio_get_mem_index(struct uio_info *info, struct vm_area_struct *vma)
 	return (int)vma->vm_pgoff;
 }
 
-static int sharedmem_mmap(struct uio_info *info, struct vm_area_struct *vma)
+static int __maybe_unused sharedmem_mmap(struct uio_info *info, struct vm_area_struct *vma)
 {
 	int result;
 	struct uio_mem *mem;
@@ -240,7 +240,7 @@ static int msm_sharedmem_probe(struct platform_device *pdev)
 				vm_nav_path);
 
 	/* Setup device */
-	info->mmap = sharedmem_mmap; /* Custom mmap function. */
+	/* UIO core handles mem[0] mmap in 7.3 */ /* Custom mmap function. */
 	info->name = clnt_res->name;
 	info->version = "1.0";
 	info->mem[0].addr = shared_mem_pyhsical;

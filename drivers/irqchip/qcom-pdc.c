@@ -373,7 +373,7 @@ static int pdc_suspend_notifier(struct notifier_block *nb,
 	return NOTIFY_OK;
 }
 
-static void pdc_resume(void)
+static void pdc_resume(void *data)
 {
 	int i;
 	u32 config;
@@ -402,19 +402,20 @@ static struct notifier_block pdc_notifier_block = {
 	.notifier_call = pdc_suspend_notifier,
 };
 
-static struct syscore_ops pdc_syscore_ops = {
+static const struct syscore_ops pdc_syscore_ops = {
 	.resume = pdc_resume,
 };
+static struct syscore pdc_syscore = { .ops = &pdc_syscore_ops };
 
 static int pdc_init_save_restore_config(void)
 {
 	u32 ret;
 
-	register_syscore_ops(&pdc_syscore_ops);
+	register_syscore(&pdc_syscore);
 
 	ret = register_pm_notifier(&pdc_notifier_block);
 	if (ret)
-		unregister_syscore_ops(&pdc_syscore_ops);
+		unregister_syscore(&pdc_syscore);
 
 	return ret;
 }
@@ -633,8 +634,12 @@ fail:
 	return ret;
 }
 
+static int qcom_pdc_pdev_init(struct platform_device *pdev, struct device_node *parent)
+{
+	return qcom_pdc_init(pdev->dev.of_node, parent);
+}
 IRQCHIP_PLATFORM_DRIVER_BEGIN(qcom_pdc)
-IRQCHIP_MATCH("qcom,pdc", qcom_pdc_init)
+IRQCHIP_MATCH("qcom,pdc", qcom_pdc_pdev_init)
 IRQCHIP_PLATFORM_DRIVER_END(qcom_pdc)
 MODULE_DESCRIPTION("Qualcomm Technologies, Inc. Power Domain Controller");
 MODULE_LICENSE("GPL v2");

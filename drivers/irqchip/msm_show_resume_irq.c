@@ -91,8 +91,8 @@ static void gic_resume_ds(struct gic_chip_data *gic_data)
 	void __iomem *rdist_base = gic_data_rdist_sgi_base();
 
 	pr_info("Re-initializing gic in hibernation restore\n");
-	gic_v3_dist_init();
-	gic_v3_cpu_init();
+	/* handled by GICv3 core in 7.3 */
+	/* handled by GICv3 core in 7.3 */
 	writel_relaxed(gic_data_ds.enabled_sgis, rdist_base + GICD_ISENABLER);
 	writel_relaxed(gic_data_ds.pending_sgis, rdist_base + GICD_ISPENDR);
 	/* Restore edge and level triggers for PPIs from GICR_ICFGR1 */
@@ -100,16 +100,16 @@ static void gic_resume_ds(struct gic_chip_data *gic_data)
 	/* Restore edge and level triggers */
 	for (i = 2; i < GIC_LINE_NR / 16; i++)
 		writel_relaxed(gic_data_ds.irq_edg_lvl[i], base + GICD_ICFGR + i * 4);
-	gic_v3_dist_wait_for_rwp();
+	/* handled by GICv3 core in 7.3 */
 	/* Activate and enable interrupts from backup */
 	for (i = 0; i * 32 < GIC_LINE_NR; i++) {
 		writel_relaxed(gic_data_ds.active_irqs[i], base + GICD_ISPENDR + i * 4);
 		writel_relaxed(gic_data_ds.enabled_irqs[i], base + GICD_ISENABLER + i * 4);
 	}
-	gic_v3_dist_wait_for_rwp();
+	/* handled by GICv3 core in 7.3 */
 }
 
-static void msm_show_resume_irqs(void)
+static void msm_show_resume_irqs(void *data)
 {
 	unsigned int i;
 	u32 enabled;
@@ -174,14 +174,15 @@ static void gic_s2idle_exit(void *unused, struct cpuidle_device *dev, bool s2idl
 		return;
 
 	if (atomic_read(&cpus_in_s2idle) == num_online_cpus())
-		msm_show_resume_irqs();
+		msm_show_resume_irqs(NULL);
 
 	atomic_dec(&cpus_in_s2idle);
 }
 
-static struct syscore_ops gic_syscore_ops = {
+static const struct syscore_ops gic_syscore_ops = {
 	.resume = msm_show_resume_irqs,
 };
+static struct syscore gic_syscore = { .ops = &gic_syscore_ops };
 
 static int msm_show_resume_probe(struct platform_device *pdev)
 {
@@ -193,7 +194,7 @@ static int msm_show_resume_probe(struct platform_device *pdev)
 
 	register_trace_prio_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL, INT_MAX);
 	register_trace_prio_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL, INT_MAX);
-	register_syscore_ops(&gic_syscore_ops);
+	register_syscore(&gic_syscore);
 	register_pm_notifier(&gic_notif_block);
 	register_trace_android_vh_gic_v3_suspend(gic_suspend_ds, NULL);
 	return 0;
@@ -203,7 +204,7 @@ static void  msm_show_resume_remove(struct platform_device *pdev)
 {
 	unregister_trace_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL);
 	unregister_trace_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL);
-	unregister_syscore_ops(&gic_syscore_ops);
+	unregister_syscore(&gic_syscore);
 	unregister_trace_android_vh_gic_v3_suspend(gic_suspend_ds, NULL);
 	unregister_pm_notifier(&gic_notif_block);
 	iounmap(base);

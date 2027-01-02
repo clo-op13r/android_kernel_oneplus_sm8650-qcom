@@ -308,8 +308,6 @@ config MSM_POWER_STATE
 config QCOM_QMI_HELPERS
 	tristate
 	depends on NET
-
-source "$(KCONFIG_EXT_PREFIX)drivers/soc/qcom/memshare/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/soc/qcom/hab/Kconfig"
 
 config QCOM_RPMH
@@ -607,8 +605,6 @@ config QCOM_WATCHDOG_USERSPACE_PET
 	  This feature requires userspace to pet the watchdog every in an
 	  interval that matches the time set in the pet-time config.
 	  The feature is supported through device sysfs files.
-
-source "$(KCONFIG_EXT_PREFIX)drivers/soc/qcom/dcvs/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/soc/qcom/mpam/Kconfig"
 
 config QCOM_SYSMON_SUBSYSTEM_STATS
@@ -1024,9 +1020,6 @@ config CMA_BEST_FIT
 	  which help to allocate the pages coming from CMA requests in
 	  optimized manner to reduce the fragmentation in the CMA area
 	  and can help to reduce the total CMA area reserved size.
-
-source "$(KCONFIG_EXT_PREFIX)drivers/soc/qcom/mem_buf/Kconfig"
-
 config QCOM_FSA4480_I2C
 	tristate "Fairchild FSA4480 chip with I2C"
 	select REGMAP_I2C

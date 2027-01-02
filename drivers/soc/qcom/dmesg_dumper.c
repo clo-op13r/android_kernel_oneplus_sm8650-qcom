@@ -638,7 +638,6 @@ static ssize_t qcom_ddump_vmkmsg_read(struct file *file, char __user *buf,
 }
 
 static const struct proc_ops ddump_proc_ops = {
-	.proc_flags	= PROC_ENTRY_PERMANENT,
 	.proc_read	= qcom_ddump_vmkmsg_read,
 };
 
