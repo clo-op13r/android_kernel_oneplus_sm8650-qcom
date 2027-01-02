@@ -4233,7 +4233,6 @@ static int msm_pcie_wr_conf(struct pci_bus *bus, u32 devfn,
 
 /* ECAM ops */
 const struct pci_ecam_ops msm_pcie_ops = {
-	.bus_shift      = 8,
 	.pci_ops        = {
 		.map_bus        = pci_ecam_map_bus,
 		.read           = msm_pcie_rd_conf,
@@ -6751,7 +6750,7 @@ static int msm_pcie_enable_link(struct msm_pcie_dev_t *dev)
 	struct resource *dbi = dev->res[MSM_PCIE_RES_DM_CORE].resource;
 	unsigned long cfg0_ecam_base, cfg0_ecam_limit;
 	unsigned long cfg1_ecam_base, cfg1_ecam_limit;
-	int num_buses = 0x100;
+	int num_buses = 2;
 
 	if (!dev->parf_ver)
 		dev->parf_ver = readl_relaxed(dev->parf + PCIE20_PARF_VERSION);
@@ -7555,9 +7554,20 @@ int msm_pcie_enumerate(u32 rc_idx)
 		goto out;
 	}
 
-	cfg = pci_ecam_create(&dev->pdev->dev,
-				dev->res[MSM_PCIE_RES_DM_CORE].resource,
-				bus->res, ecam_ops);
+	{
+		struct resource ecam_res = {
+			.start = dev->res[MSM_PCIE_RES_DM_CORE].resource->start,
+			.end   = dev->res[MSM_PCIE_RES_DM_CORE].resource->start + SZ_2M - 1,
+			.flags = IORESOURCE_MEM,
+		};
+		u32 br[2];
+
+		if (!of_property_read_u32_array(dev->pdev->dev.of_node, "bus-range", br, 2) &&
+		    br[1] >= br[0])
+			ecam_res.end = ecam_res.start + ((resource_size_t)(br[1] - br[0] + 1) << 20) - 1;
+
+		cfg = pci_ecam_create(&dev->pdev->dev, &ecam_res, bus->res, ecam_ops);
+	}
 	if (IS_ERR(cfg)) {
 		PCIE_ERR(dev, "PCIe: RC%d: ECAM creation failed\n",
 			dev->rc_idx);
