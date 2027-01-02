@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0
+# Entry point for the ANDROID KCONFIG_EXT_PREFIX hook in common/Kconfig.
+source "$(KCONFIG_EXT_PREFIX)Kconfig.msm"
+
+config OPLUS_DEVICE_DTBS
+	bool "Build Oplus device tree overlays"
+	default n
+
+config GIULIA_DTB
+	bool "Build OnePlus 13R / Ace 5 (giulia) device tree overlays"
+	depends on OPLUS_DEVICE_DTBS
+	default n
+source "$(KCONFIG_EXT_PREFIX)drivers/regulator/camera_aw37004/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/oplus_power_notifier/Kconfig"

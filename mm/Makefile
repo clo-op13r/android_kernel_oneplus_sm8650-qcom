@@ -2,5 +2,5 @@
 
 ccflags-y += -I$(src)
 
-obj-$(CONFIG_ZSMALLOC) += zsmalloc.o
+# disabled for 7.3 pineapple: obj-$(CONFIG_ZSMALLOC) += zsmalloc.o
 
