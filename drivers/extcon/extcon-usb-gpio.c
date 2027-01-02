@@ -1,0 +1,1 @@
+../../../sm8650/drivers/extcon/extcon-usb-gpio.c

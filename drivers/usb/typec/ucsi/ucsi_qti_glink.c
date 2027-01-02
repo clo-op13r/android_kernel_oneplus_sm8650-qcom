@@ -415,7 +415,7 @@ static int ucsi_qti_async_control(struct ucsi *ucsi, u64 command)
 }
 
 
-static int ucsi_qti_sync_control(struct ucsi *ucsi, u64 command)
+static int __maybe_unused ucsi_qti_sync_control(struct ucsi *ucsi, u64 command)
 {
 	struct ucsi_dev *udev = ucsi_get_drvdata(ucsi);
 
@@ -502,7 +502,7 @@ static const struct ucsi_operations ucsi_qti_ops = {
 	.read_cci = ucsi_qti_read_cci,
 	.poll_cci = ucsi_qti_read_cci,
 	.read_message_in = ucsi_qti_read_message_in,
-	.sync_control = ucsi_qti_sync_control,
+	.sync_control = ucsi_sync_control_common,
 	.async_control = ucsi_qti_async_control,
 };
 
