@@ -11,6 +11,15 @@ config GUNYAH_QCOM_PLATFORM
 	  extra platform-specific support.
 	  Say Y/M here to use Gunyah on Qualcomm platforms.
 
+config GH_VIRT_WATCHDOG
+	tristate "Gunyah Virtual Watchdog Driver"
+	depends on QCOM_WDT_CORE
+	help
+	  This enables the Qualcomm Technologies, Inc. watchdog module for
+	  the Gunyah hypervisor. It provides an interface to perform watchdog
+	  actions such as setting the bark/bite time and also petting the
+	  watchdog in the hypervisor.
+
 menuconfig GUNYAH_DRIVERS
 	bool "Gunyah Vendor Virtualization drivers"
 	depends on ARM64
@@ -27,14 +36,6 @@ menuconfig GUNYAH_DRIVERS
 
 if GUNYAH_DRIVERS
 
-config GH_VIRT_WATCHDOG
-	tristate "Gunyah Virtual Watchdog Driver"
-	depends on QCOM_WDT_CORE
-	help
-	  This enables the Qualcomm Technologies, Inc. watchdog module for
-	  the Gunyah hypervisor. It provides an interface to perform watchdog
-	  actions such as setting the bark/bite time and also petting the
-	  watchdog in the hypervisor.
 
 config GH_VCPU_MGR
 	tristate "Manage Secondary VM's vCPU"
