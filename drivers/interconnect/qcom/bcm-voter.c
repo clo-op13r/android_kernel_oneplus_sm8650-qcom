@@ -463,8 +463,11 @@ static int commit_crm(struct bcm_voter *voter)
 
 	list_for_each_entry(bcm, bcm_list, list) {
 		for (i = 0; i < crm->pwr_states; i++) {
+			u64 vx = i < QCOM_ICC_NUM_BUCKETS ? bcm->vote_x[i] : 0;
+			u64 vy = i < QCOM_ICC_NUM_BUCKETS ? bcm->vote_y[i] : 0;
+
 			ret = crm_cmd_gen(&crm_cmd, crm->client_type, i, bcm->crm_node,
-					  bcm->vote_x[i], bcm->vote_y[i]);
+					  vx, vy);
 			if (ret) {
 				pr_err("Error generating crm_cmd: ret=%d\n", ret);
 				return ret;
