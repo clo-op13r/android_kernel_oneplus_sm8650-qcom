@@ -3009,7 +3009,49 @@ static void arm_smmu_get_resv_regions(struct device *dev,
 
 	list_add_tail(&region->list, head);
 
-	iommu_dma_get_resv_regions(dev, head);
+	if (dev_is_pci(dev) && dev->of_node) {
+		struct of_phandle_iterator it;
+		int err;
+
+		of_for_each_phandle(&it, err, dev->of_node, "memory-region", NULL, 0) {
+			const __be32 *maps, *end;
+			int size, na, ns;
+
+			maps = of_get_property(it.node, "iommu-addresses", &size);
+			if (!maps || size <= 0)
+				continue;
+
+			na = of_n_addr_cells(dev->of_node);
+			ns = of_n_size_cells(dev->of_node);
+			if (na < 1 || ns < 1)
+				continue;
+
+			end = maps + size / sizeof(__be32);
+			while (maps + 1 + na + ns <= end) {
+				u32 phandle = be32_to_cpup(maps++);
+				struct device_node *target = of_find_node_by_phandle(phandle);
+
+				if (target == dev->of_node) {
+					u64 iova, length;
+
+					/* PCI 3-cell address: <flags hi lo> -> lower 2 cells are 64-bit addr */
+					iova = (na == 3) ? of_read_number(maps + 1, 2)
+							 : of_read_number(maps, na);
+					length = of_read_number(maps + na, ns);
+					if (length > 0) {
+						region = iommu_alloc_resv_region(iova, length,
+								0, IOMMU_RESV_RESERVED, GFP_KERNEL);
+						if (region)
+							list_add_tail(&region->list, head);
+					}
+				}
+				of_node_put(target);
+				maps += na + ns;
+			}
+		}
+	} else {
+		iommu_dma_get_resv_regions(dev, head);
+	}
 }
 
 static int arm_smmu_def_domain_type(struct device *dev)
